@@ -67,9 +67,10 @@ function scenario(puts, dd) {
  * @param {PutLike[]} trades
  * @param {string} asOf ISO date the days to expiry are counted from
  * @param {number} [nearDte]
+ * @param {number[]} [drawdowns] in %
  * @returns {RiskSplit}
  */
-export function splitScenarios(trades, asOf, nearDte = NEAR_DTE) {
+export function splitScenarios(trades, asOf, nearDte = NEAR_DTE, drawdowns = DRAWDOWNS) {
   const puts = trades.flatMap((t) => {
     const exp = tradeDateToIso(t.expires);
     if (t.status !== 'IN PLAY' || t.type !== 'Short Put' || !t.price || !exp) return [];
@@ -79,8 +80,8 @@ export function splitScenarios(trades, asOf, nearDte = NEAR_DTE) {
   const far = puts.filter((t) => t.dte > nearDte);
 
   return {
-    near: DRAWDOWNS.map((dd) => scenario(near, dd)),
-    far: DRAWDOWNS.map((dd) => scenario(far, dd)),
+    near: drawdowns.map((dd) => scenario(near, dd)),
+    far: drawdowns.map((dd) => scenario(far, dd)),
   };
 }
 
