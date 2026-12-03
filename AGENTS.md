@@ -25,7 +25,7 @@ web/                Vite + React 19 + Tailwind v4 app
   src/data.js             trades.json + benchmarks.json fetch, djb2 content hash
   src/assignments.js       Assigned & Called: lots from trades + broker lots, $ vs S&P 500, covered calls, chart rows
   src/AssignmentsSection.jsx  Assigned & Called section (assumptions, boxes, multi-select line charts)
-  src/riskSplit.js         Risk Scenarios split at 270 DTE (per-bucket drawdowns, step-in months); shared DRAWDOWNS levels
+  src/riskSplit.js         Risk Scenarios split at 270 DTE (per-bucket drawdowns); shared DRAWDOWNS levels
   src/RiskSplitSection.jsx ≤ / > 270 DTE drawdown card sets under the Risk Scenarios cards
   src/*.test.*            vitest (loader unit test + jsdom render smoke test)
   trades-example.json      sample dataset for previewing without Google (see README)

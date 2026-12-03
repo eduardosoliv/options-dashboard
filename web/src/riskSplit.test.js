@@ -51,20 +51,4 @@ describe('splitScenarios', () => {
     expect(at25?.loss).toBeCloseTo(1000); // (80 − 75) × 100 × 2
     expect(at25?.pctDeployed).toBeCloseTo((16_000 / 21_000) * 100);
   });
-
-  it('sums long-dated strike exposure by the month it crosses into the near bucket', () => {
-    const { stepIns } = splitScenarios(
-      [
-        put({ expires: 'Jan 21, 28', strike: 100 }),
-        put({ expires: 'Jan 21, 28', strike: 50, contracts: 2 }),
-        put({ expires: 'Dec 15, 28', strike: 10 }),
-        put({ expires: 'Jan 15, 27' }), // already near
-      ],
-      AS_OF,
-    );
-    expect(stepIns).toEqual([
-      { month: '2027-04', capital: 20_000 },
-      { month: '2028-03', capital: 1000 },
-    ]);
-  });
 });

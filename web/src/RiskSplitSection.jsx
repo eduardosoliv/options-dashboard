@@ -5,7 +5,6 @@ import { NEAR_DTE, splitScenarios } from './riskSplit.js';
 /**
  * @typedef {import('./riskSplit.js').PutLike} PutLike
  * @typedef {import('./riskSplit.js').Scenario} Scenario
- * @typedef {import('./riskSplit.js').StepIn} StepIn
  */
 
 // Same severity bands and accents as the dashboard's drawdown cards.
@@ -57,14 +56,6 @@ export function severity(s) {
 /** @param {number} n */
 const usd = (n) => `$${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
 
-/** @param {string} month YYYY-MM → 'Apr 2027' */
-const monthLabel = (month) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleString('en-US', {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-
 /** @param {{ s: Scenario }} props */
 function Card({ s }) {
   const a = ACCENTS[severity(s)];
@@ -104,15 +95,14 @@ function Card({ s }) {
 }
 
 /**
- * @param {{ title: string, note: string, scenarios: Scenario[], children?: import('react').ReactNode }} props
+ * @param {{ title: string, note: string, scenarios: Scenario[] }} props
  */
-function Bucket({ title, note, scenarios, children }) {
+function Bucket({ title, note, scenarios }) {
   return (
     <div className="space-y-3">
       <div>
         <div className="font-serif text-xl sm:text-2xl font-semibold">{title}</div>
         <div className="text-xs text-zinc-500 mt-1 font-mono">{note}</div>
-        {children}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {scenarios.map((s) => (
@@ -123,28 +113,12 @@ function Bucket({ title, note, scenarios, children }) {
   );
 }
 
-/** @param {{ stepIns: StepIn[] }} props */
-function StepIns({ stepIns }) {
-  if (stepIns.length === 0) return null;
-  return (
-    <div className="text-xs text-zinc-400 mt-2 font-mono">
-      Moving into ≤ {NEAR_DTE} DTE:{' '}
-      {stepIns.map((s, i) => (
-        <span key={s.month}>
-          {i > 0 && <span className="text-zinc-600"> · </span>}
-          <span className="text-zinc-300">{monthLabel(s.month)}</span> {usd(s.capital)}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 /**
  * The drawdown cards split at NEAR_DTE days to expiry.
  * @param {{ trades: PutLike[], asOf: string }} props asOf: ISO date DTE is counted from
  */
 export default function RiskSplitSection({ trades, asOf }) {
-  const { near, far, stepIns } = useMemo(() => splitScenarios(trades, asOf), [trades, asOf]);
+  const { near, far } = useMemo(() => splitScenarios(trades, asOf), [trades, asOf]);
   return (
     <div className="space-y-8">
       <Bucket
@@ -156,9 +130,7 @@ export default function RiskSplitSection({ trades, asOf }) {
         title={`Expiring > ${NEAR_DTE} DTE`}
         note="Early assignment is unlikely and these can be rolled: capital deployed is strike exposure, not a cash call; paper loss still counts."
         scenarios={far}
-      >
-        <StepIns stepIns={stepIns} />
-      </Bucket>
+      />
     </div>
   );
 }

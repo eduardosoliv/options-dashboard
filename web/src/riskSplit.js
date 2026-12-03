@@ -1,8 +1,7 @@
 // Risk Scenarios split by time to expiry: the same uniform-drawdown stress test
 // as the dashboard's cards, run separately on short puts expiring within
 // NEAR_DTE days (assignment is a live cash call) and beyond it (rollable, so the
-// exposure is mark-to-market rather than cash). Long-dated puts cross into the
-// near bucket as time passes; `stepIns` shows when.
+// exposure is mark-to-market rather than cash).
 
 import { daysBetween, tradeDateToIso } from './assignments.js';
 
@@ -26,15 +25,11 @@ import { daysBetween, tradeDateToIso } from './assignments.js';
  * }} Scenario capital = strike × 100 × contracts of the puts ITM at the stressed
  *   price; loss = their intrinsic; pctDeployed = capital as % of the bucket's
  *   total risk level (the dashboard's severity measure).
- * @typedef {{ month: string, capital: number }} StepIn
- *   Strike × 100 × contracts of the long-dated puts crossing into the near bucket
- *   in `month` (YYYY-MM).
- * @typedef {{ near: Scenario[], far: Scenario[], stepIns: StepIn[] }} RiskSplit
+ * @typedef {{ near: Scenario[], far: Scenario[] }} RiskSplit
  */
 
 export const NEAR_DTE = 270;
 export const DRAWDOWNS = [15, 25, 35];
-const DAY_MS = 86_400_000;
 
 /**
  * Same stress test as the dashboard's cards, over one bucket of puts.
@@ -83,22 +78,8 @@ export function splitScenarios(trades, asOf, nearDte = NEAR_DTE) {
   const near = puts.filter((t) => t.dte <= nearDte);
   const far = puts.filter((t) => t.dte > nearDte);
 
-  /** @type {Map<string, number>} */
-  const byMonth = new Map();
-  for (const t of far) {
-    // First day it counts as near: nearDte days before expiry.
-    const month = new Date(Date.parse(`${t.exp}T00:00:00Z`) - nearDte * DAY_MS)
-      .toISOString()
-      .slice(0, 7);
-    byMonth.set(month, (byMonth.get(month) ?? 0) + (t.strike ?? 0) * 100 * (t.contracts ?? 0));
-  }
-  const stepIns = [...byMonth]
-    .map(([month, capital]) => ({ month, capital }))
-    .sort((a, b) => a.month.localeCompare(b.month));
-
   return {
     near: DRAWDOWNS.map((dd) => scenario(near, dd)),
     far: DRAWDOWNS.map((dd) => scenario(far, dd)),
-    stepIns,
   };
 }

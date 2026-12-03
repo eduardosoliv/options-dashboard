@@ -38,7 +38,7 @@ describe('RiskSplitSection', () => {
     riskLevel: 9000,
   };
 
-  it('renders both buckets and when long-dated puts step in', () => {
+  it('renders both buckets', () => {
     const { container } = render(
       <RiskSplitSection
         asOf="2026-12-01"
@@ -52,16 +52,5 @@ describe('RiskSplitSection', () => {
     expect(text).toContain('Expiring ≤ 270 DTE');
     expect(text).toContain('Expiring > 270 DTE');
     expect(text.match(/Drawdown/g)).toHaveLength(6);
-    expect(text).toContain('Moving into ≤ 270 DTE: Apr 2027 $8,000');
-  });
-
-  it('omits the step-in line when nothing is long-dated', () => {
-    const { container } = render(
-      <RiskSplitSection
-        asOf="2026-12-01"
-        trades={[{ ...put, expires: 'Feb 19, 27', strike: 90 }]}
-      />,
-    );
-    expect(container.textContent).not.toContain('Moving into');
   });
 });
