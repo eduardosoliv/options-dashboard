@@ -25,7 +25,7 @@ web/                Vite + React 19 + Tailwind v4 app
   src/data.js             trades.json + benchmarks.json fetch, djb2 content hash
   src/assignments.js       Assigned & Called: lots from trades + broker lots, $ vs S&P 500, covered calls, chart rows
   src/AssignmentsSection.jsx  Assigned & Called section (assumptions, boxes, multi-select line charts)
-  src/riskSplit.js         Risk Scenarios split at 270 DTE (per-bucket drawdowns); shared DRAWDOWNS levels
+  src/riskSplit.js         270 DTE split: Risk Scenarios drawdowns, In Play / Notional Risk; shared DRAWDOWNS levels
   src/RiskSplitSection.jsx ≤ / > 270 DTE drawdown card sets under the Risk Scenarios cards
   src/*.test.*            vitest (loader unit test + jsdom render smoke test)
   trades-example.json      sample dataset for previewing without Google (see README)
@@ -80,8 +80,9 @@ Raw equivalents: `cd fetcher && uv run <ruff|mypy|pytest>`; `cd web && npm run <
   far: removing hardcoded data + dead code, and the `{ tradesData, updatedAt }`
   prop swap, plus the optional `benchmarks` and `assignments` props, and mounting
   the authored sections (`AssignmentsSection`, `RiskSplitSection`, Equity Curve
-  net cash via the exported `buildEquityCash`), and Risk Scenarios reading its
-  drawdown levels from `DRAWDOWNS` in `riskSplit.js`.
+  net cash via the exported `buildEquityCash`), Risk Scenarios reading its
+  drawdown levels from `DRAWDOWNS` in `riskSplit.js`, and the header + Key
+  Metrics In Play / Notional Risk split at 270 DTE via `inPlaySplit`.
 - It reads all trade data from `const TRADES = tradesData;` (first line of the
   component). `App.jsx` remounts it via `key={sig}` when data changes, so its
   many `useMemo(…, [])` hooks recompute — do not "fix" those empty deps.

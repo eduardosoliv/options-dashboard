@@ -83,3 +83,40 @@ export function splitScenarios(trades, asOf, nearDte = NEAR_DTE) {
     far: DRAWDOWNS.map((dd) => scenario(far, dd)),
   };
 }
+
+/**
+ * @typedef {{
+ *   positions: number,
+ *   shortPuts: number,
+ *   coveredCalls: number,
+ *   premium: number,
+ *   notional: number,
+ * }} InPlayBucket premium = premium in play; notional = summed risk level (short puts only carry one).
+ * @typedef {PutLike & { premium: number | null }} InPlayLike
+ */
+
+/**
+ * Open positions (puts and covered calls) split at `nearDte` days to expiry, for
+ * the header and Key Metrics. Positions without a parseable expiry are skipped.
+ * @param {InPlayLike[]} trades
+ * @param {string} asOf ISO date the days to expiry are counted from
+ * @param {number} [nearDte]
+ * @returns {{ near: InPlayBucket, far: InPlayBucket }}
+ */
+export function inPlaySplit(trades, asOf, nearDte = NEAR_DTE) {
+  /** @returns {InPlayBucket} */
+  const empty = () => ({ positions: 0, shortPuts: 0, coveredCalls: 0, premium: 0, notional: 0 });
+  const near = empty();
+  const far = empty();
+  for (const t of trades) {
+    const exp = tradeDateToIso(t.expires);
+    if (t.status !== 'IN PLAY' || !exp) continue;
+    const b = daysBetween(asOf, exp) <= nearDte ? near : far;
+    b.positions++;
+    if (t.type === 'Short Put') b.shortPuts++;
+    if (t.type === 'Covered Call') b.coveredCalls++;
+    b.premium += t.premium ?? 0;
+    b.notional += t.riskLevel ?? 0;
+  }
+  return { near, far };
+}

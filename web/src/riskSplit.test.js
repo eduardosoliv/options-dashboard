@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAWDOWNS, splitScenarios } from './riskSplit.js';
+import { DRAWDOWNS, inPlaySplit, splitScenarios } from './riskSplit.js';
 
 /** @typedef {import('./riskSplit.js').PutLike} PutLike */
 
@@ -50,5 +50,34 @@ describe('splitScenarios', () => {
     expect(at25?.capital).toBe(16_000);
     expect(at25?.loss).toBeCloseTo(1000); // (80 − 75) × 100 × 2
     expect(at25?.pctDeployed).toBeCloseTo((16_000 / 21_000) * 100);
+  });
+});
+
+describe('inPlaySplit', () => {
+  it('splits open puts and calls at 270 DTE with premium and put notional', () => {
+    const { near, far } = inPlaySplit(
+      [
+        { ...put({ expires: 'Aug 28, 27', strike: 90, riskLevel: 9000 }), premium: 100 },
+        { ...put({ type: 'Covered Call', expires: 'Jan 15, 27', riskLevel: null }), premium: 50 },
+        { ...put({ expires: 'Aug 29, 27', riskLevel: 20_000 }), premium: 300 },
+        { ...put({ status: 'CLOSED' }), premium: 999 },
+        { ...put({ expires: null }), premium: 999 },
+      ],
+      AS_OF,
+    );
+    expect(near).toEqual({
+      positions: 2,
+      shortPuts: 1,
+      coveredCalls: 1,
+      premium: 150,
+      notional: 9000,
+    });
+    expect(far).toEqual({
+      positions: 1,
+      shortPuts: 1,
+      coveredCalls: 0,
+      premium: 300,
+      notional: 20_000,
+    });
   });
 });
