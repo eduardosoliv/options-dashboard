@@ -911,3 +911,19 @@ describe('In Play split at 270 DTE', () => {
     expect(container.textContent).toContain('Notional Risk$1.03M1 short put');
   });
 });
+
+describe('P&L by DTE', () => {
+  it('shows DTE at open and close charts after By Ticker in P&L Analytics', () => {
+    const { container } = render(<TradingDashboard tradesData={TRADES} />);
+    fireEvent.click(within(container).getByRole('button', { name: 'P&L Analytics' }));
+    const text = container.textContent;
+    const order = [
+      'By Ticker',
+      'By DTE at Open',
+      'By DTE at Close',
+      'Short Puts vs Covered Calls',
+    ].map((label) => text.indexOf(label));
+    expect(order.every((p) => p >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+});

@@ -4,6 +4,7 @@ import { Activity, AlertTriangle, ArrowUpDown, DollarSign, Search, Target, Trend
 import { useMemo, useState } from 'react';
 import AssignmentsSection from './AssignmentsSection.jsx';
 import RiskSplitSection from './RiskSplitSection.jsx';
+import DtePnLSection from './DtePnLSection.jsx';
 import { DRAWDOWNS, inPlaySplit, NEAR_DTE, splitScenarios } from './riskSplit.js';
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, ErrorBar, LabelList, Legend, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
@@ -1529,6 +1530,9 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                 </BarChart>
               </ResponsiveContainer>
             </div>
+
+            {/* Realized P&L by days to expiry at open / close */}
+            <DtePnLSection trades={TRADES} />
 
             {/* Realized P&L by strategy */}
             <div className="bg-zinc-900/40 border border-zinc-800 rounded-xl p-4 sm:p-6">

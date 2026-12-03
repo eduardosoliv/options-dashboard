@@ -27,6 +27,8 @@ web/                Vite + React 19 + Tailwind v4 app
   src/AssignmentsSection.jsx  Assigned & Called section (assumptions, boxes, multi-select line charts)
   src/riskSplit.js         270 DTE split: Risk Scenarios drawdowns, In Play / Notional Risk; shared DRAWDOWNS levels
   src/RiskSplitSection.jsx ≤ / > 270 DTE drawdown card sets under the Risk Scenarios cards
+  src/dtePnL.js            realized P&L bucketed by DTE at open / at close
+  src/DtePnLSection.jsx    P&L Analytics: By DTE at Open / Close bar charts (after By Ticker)
   src/*.test.*            vitest (loader unit test + jsdom render smoke test)
   trades-example.json      sample dataset for previewing without Google (see README)
 config-example.toml template for `config.toml` (git-ignored): spreadsheet_id, sheet_range, output_path, optional [benchmarks]
@@ -79,7 +81,7 @@ Raw equivalents: `cd fetcher && uv run <ruff|mypy|pytest>`; `cd web && npm run <
 - **Do not reformat it or refactor its internals.** The only sanctioned edits so
   far: removing hardcoded data + dead code, and the `{ tradesData, updatedAt }`
   prop swap, plus the optional `benchmarks` and `assignments` props, and mounting
-  the authored sections (`AssignmentsSection`, `RiskSplitSection`, Equity Curve
+  the authored sections (`AssignmentsSection`, `RiskSplitSection`, `DtePnLSection`, Equity Curve
   net cash via the exported `buildEquityCash`), Risk Scenarios reading its
   drawdown levels from `DRAWDOWNS` in `riskSplit.js`, and the Key Metrics
   In Play / Notional Risk split at 270 DTE via `inPlaySplit` (the header shows
