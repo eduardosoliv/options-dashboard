@@ -3,6 +3,8 @@
 import { Activity, AlertTriangle, ArrowUpDown, DollarSign, Search, Target, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import AssignmentsSection from './AssignmentsSection.jsx';
+import RiskSplitSection from './RiskSplitSection.jsx';
+import { DRAWDOWNS } from './riskSplit.js';
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, ErrorBar, LabelList, Legend, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 
@@ -776,8 +778,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
   // Net P&L for the scenario = sum across all short puts of (premium kept - assignment loss).
   const scenarios = useMemo(() => {
     const shortPuts = TRADES.filter(t => t.status === 'IN PLAY' && t.type === 'Short Put' && t.price);
-    const drawdowns = [10, 15, 20, 25, 30, 35];
-    return drawdowns.map(dd => {
+    return DRAWDOWNS.map(dd => {
       let netPnL = 0;
       let assignedCount = 0;
       let totalAssignedCapital = 0;
@@ -2804,6 +2805,9 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                 );
               })}
             </div>
+
+            {/* Same cards split by days to expiry */}
+            <RiskSplitSection trades={TRADES} asOf={(updatedAt ? new Date(updatedAt) : new Date()).toLocaleDateString('en-CA')} />
 
             {/* Assignment matrix */}
             <div className="bg-zinc-900/40 border border-zinc-800 rounded-xl overflow-hidden">
