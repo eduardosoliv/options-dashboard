@@ -124,7 +124,7 @@ const TRADES = [
 ];
 
 describe('TradingDashboard', () => {
-  it('lays out Key Metrics as six cards in order', () => {
+  it('lays out Key Metrics as eight cards in order', () => {
     const { container } = render(<TradingDashboard tradesData={TRADES} />);
     const text = container.textContent;
     const keyMetrics = text.slice(text.indexOf('Key Metrics'), text.indexOf('Yield vs Benchmarks'));
@@ -133,8 +133,10 @@ describe('TradingDashboard', () => {
       'Win Rate',
       'Realized Gains',
       'Realized Losses',
-      'In Play',
-      'Notional Risk',
+      'In Play ≤ 270 DTE',
+      'In Play > 270 DTE',
+      'Notional Risk ≤ 270 DTE',
+      'Notional Risk > 270 DTE',
     ];
     const positions = labels.map((l) => keyMetrics.indexOf(l));
     expect(positions.every((p) => p >= 0)).toBe(true);
@@ -856,5 +858,43 @@ describe('Risk Scenarios DTE split', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     // 6 original cards + 6 per bucket.
     expect(text.match(/−35% Drawdown/g)).toHaveLength(3);
+  });
+});
+
+describe('In Play split at 270 DTE', () => {
+  /** @param {Record<string, unknown>} over */
+  const open = (over) => ({
+    ...TRADES[0],
+    status: 'IN PLAY',
+    type: 'Short Put',
+    closedOn: null,
+    gainLoss: null,
+    price: 100,
+    contracts: 1,
+    ...over,
+  });
+  const trades = [
+    open({ expires: 'Aug 28, 27', strike: 90, premium: 1000, riskLevel: 9000 }),
+    open({ expires: 'Aug 29, 27', strike: 80, premium: 2500, riskLevel: 8000 }),
+    open({
+      expires: 'Jan 21, 28',
+      type: 'Covered Call',
+      strike: 150,
+      premium: 700,
+      riskLevel: null,
+    }),
+  ];
+
+  it('splits the header and Key Metrics into ≤ and > 270 DTE', () => {
+    const { container } = render(
+      <TradingDashboard tradesData={trades} updatedAt="2026-12-01T12:00:00" />,
+    );
+    const text = container.textContent;
+    expect(text).not.toContain('LEAPS (2028)');
+    expect(text).toContain('In Play ≤ 270 DTE$1.0k1 short put · 0 CC');
+    expect(text).toContain('In Play > 270 DTE$3.2k1 short put · 1 CC');
+    expect(text).toContain('Notional Risk ≤ 270 DTE$9,0001 short put · total $17,000');
+    expect(text).toContain('Notional Risk > 270 DTE$8,0001 short put · total $17,000');
+    expect(text).toContain('2 positions · 1 short put · 1 covered call');
   });
 });

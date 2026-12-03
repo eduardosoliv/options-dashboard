@@ -4,7 +4,7 @@ import { Activity, AlertTriangle, ArrowUpDown, DollarSign, Search, Target, Trend
 import { useMemo, useState } from 'react';
 import AssignmentsSection from './AssignmentsSection.jsx';
 import RiskSplitSection from './RiskSplitSection.jsx';
-import { DRAWDOWNS } from './riskSplit.js';
+import { DRAWDOWNS, inPlaySplit, NEAR_DTE } from './riskSplit.js';
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, ErrorBar, LabelList, Legend, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 
@@ -208,6 +208,9 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
     const m = Math.floor(v.length / 2);
     return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
   };
+  // Open positions split at NEAR_DTE days to expiry (header + Key Metrics + Risk Scenarios).
+  const asOf = (updatedAt ? new Date(updatedAt) : new Date()).toLocaleDateString('en-CA');
+  const dteSplit = useMemo(() => inPlaySplit(TRADES, asOf), [asOf]);
   const stats = useMemo(() => {
     const closed = TRADES.filter(isClosed);
     const inPlay = TRADES.filter(t => t.status === 'IN PLAY');
@@ -220,24 +223,6 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
     const riskInPlay = inPlay.reduce((s,t) => s + (t.riskLevel || 0), 0);
     const inPlayShortPuts = inPlay.filter(t => t.type === 'Short Put').length;
     const inPlayCoveredCalls = inPlay.filter(t => t.type === 'Covered Call').length;
-    const inPlayByYear = (yr) => inPlay.filter(t => { const d = parseDate(t.expires); return d && d.getFullYear() === yr; });
-    const inPlay2026Trades = inPlayByYear(2026);
-    const inPlay2026 = inPlay2026Trades.length;
-    const inPlayBeyond2026 = inPlay.length - inPlay2026;
-    const premiumInPlay2026 = inPlay2026Trades.reduce((s,t) => s + (t.premium || 0), 0);
-    const inPlay2026ShortPuts = inPlay2026Trades.filter(t => t.type === 'Short Put').length;
-    const inPlay2026CoveredCalls = inPlay2026Trades.filter(t => t.type === 'Covered Call').length;
-    const inPlay2027Trades = inPlayByYear(2027);
-    const premiumInPlay2027 = inPlay2027Trades.reduce((s,t) => s + (t.premium || 0), 0);
-    const inPlay2027ShortPuts = inPlay2027Trades.filter(t => t.type === 'Short Put').length;
-    const inPlay2027CoveredCalls = inPlay2027Trades.filter(t => t.type === 'Covered Call').length;
-    const inPlay2028Trades = inPlayByYear(2028);
-    const premiumInPlay2028 = inPlay2028Trades.reduce((s,t) => s + (t.premium || 0), 0);
-    const inPlay2028ShortPuts = inPlay2028Trades.filter(t => t.type === 'Short Put').length;
-    const inPlay2028CoveredCalls = inPlay2028Trades.filter(t => t.type === 'Covered Call').length;
-    const riskInPlay2026 = inPlay2026Trades.reduce((s,t) => s + (t.riskLevel || 0), 0);
-    const riskInPlay2027 = inPlay2027Trades.reduce((s,t) => s + (t.riskLevel || 0), 0);
-    const riskInPlay2028 = inPlay2028Trades.reduce((s,t) => s + (t.riskLevel || 0), 0);
     // Exits: exitPrice / premiumCollected / closeCost are parsed from the sheet's Gain/Loss formula.
     const shares = (t) => (t.contracts || 0) * 100;
     const sum = (xs, f) => xs.reduce((s,t) => s + f(t), 0);
@@ -291,20 +276,6 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
       riskInPlay,
       inPlayShortPuts,
       inPlayCoveredCalls,
-      inPlay2026,
-      inPlayBeyond2026,
-      premiumInPlay2026,
-      inPlay2026ShortPuts,
-      inPlay2026CoveredCalls,
-      premiumInPlay2027,
-      inPlay2027ShortPuts,
-      inPlay2027CoveredCalls,
-      premiumInPlay2028,
-      inPlay2028ShortPuts,
-      inPlay2028CoveredCalls,
-      riskInPlay2026,
-      riskInPlay2027,
-      riskInPlay2028,
     };
   }, []);
 
@@ -856,30 +827,21 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
           </div>
           <div className="grid grid-cols-2 sm:flex gap-x-6 gap-y-4 sm:gap-10">
             <div>
-              <div className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1">In Play 2026</div>
+              <div className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1">In Play ≤ {NEAR_DTE} DTE</div>
               <div className="font-serif text-3xl sm:text-4xl font-bold num text-sky-400">
-                {fmtCurrencyCompact(stats.premiumInPlay2026)}
+                {fmtCurrencyCompact(dteSplit.near.premium)}
               </div>
               <div className="text-xs font-mono text-zinc-500 mt-1">
-                {stats.inPlay2026ShortPuts} short put{stats.inPlay2026ShortPuts !== 1 ? 's' : ''} · {stats.inPlay2026CoveredCalls} CC
+                {dteSplit.near.shortPuts} short put{dteSplit.near.shortPuts !== 1 ? 's' : ''} · {dteSplit.near.coveredCalls} CC
               </div>
             </div>
             <div>
-              <div className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1">In Play 2027</div>
+              <div className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1">In Play {'>'} {NEAR_DTE} DTE</div>
               <div className="font-serif text-3xl sm:text-4xl font-bold num text-sky-400/70">
-                {fmtCurrencyCompact(stats.premiumInPlay2027)}
+                {fmtCurrencyCompact(dteSplit.far.premium)}
               </div>
               <div className="text-xs font-mono text-zinc-500 mt-1">
-                {stats.inPlay2027ShortPuts} short put{stats.inPlay2027ShortPuts !== 1 ? 's' : ''} · {stats.inPlay2027CoveredCalls} CC
-              </div>
-            </div>
-            <div>
-              <div className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1">LEAPS (2028)</div>
-              <div className="font-serif text-3xl sm:text-4xl font-bold num text-sky-400/65">
-                {fmtCurrencyCompact(stats.premiumInPlay2028)}
-              </div>
-              <div className="text-xs font-mono text-zinc-500 mt-1">
-                {stats.inPlay2028ShortPuts} short put{stats.inPlay2028ShortPuts !== 1 ? 's' : ''} · {stats.inPlay2028CoveredCalls} CC
+                {dteSplit.far.shortPuts} short put{dteSplit.far.shortPuts !== 1 ? 's' : ''} · {dteSplit.far.coveredCalls} CC
               </div>
             </div>
             <div className="sm:text-right">
@@ -942,8 +904,10 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
 
             {/* Row 3: Open exposure */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <StatCard label="In Play" value={fmtCurrency(stats.premiumInPlay)} sublabel={`${stats.inPlay} positions · ${stats.inPlayShortPuts} short put${stats.inPlayShortPuts !== 1 ? 's' : ''} · ${stats.inPlayCoveredCalls} covered call${stats.inPlayCoveredCalls !== 1 ? 's' : ''}`} accent="sky" icon={Target} />
-              <StatCard label="Notional Risk" value={fmtCurrencyWhole(stats.riskInPlay)} sublabel={`2026/2027: ${fmtCurrencyCompact(stats.riskInPlay2026 + stats.riskInPlay2027)}, LEAPS: ${fmtCurrencyCompact(stats.riskInPlay2028)}`} accent="rose" icon={AlertTriangle} />
+              <StatCard label={`In Play ≤ ${NEAR_DTE} DTE`} value={fmtCurrency(dteSplit.near.premium)} sublabel={`${dteSplit.near.positions} positions · ${dteSplit.near.shortPuts} short put${dteSplit.near.shortPuts !== 1 ? 's' : ''} · ${dteSplit.near.coveredCalls} covered call${dteSplit.near.coveredCalls !== 1 ? 's' : ''}`} accent="sky" icon={Target} />
+              <StatCard label={`In Play > ${NEAR_DTE} DTE`} value={fmtCurrency(dteSplit.far.premium)} sublabel={`${dteSplit.far.positions} positions · ${dteSplit.far.shortPuts} short put${dteSplit.far.shortPuts !== 1 ? 's' : ''} · ${dteSplit.far.coveredCalls} covered call${dteSplit.far.coveredCalls !== 1 ? 's' : ''}`} accent="sky" icon={Target} />
+              <StatCard label={`Notional Risk ≤ ${NEAR_DTE} DTE`} value={fmtCurrencyWhole(dteSplit.near.notional)} sublabel={`${dteSplit.near.shortPuts} short put${dteSplit.near.shortPuts !== 1 ? 's' : ''} · total ${fmtCurrencyWhole(stats.riskInPlay)}`} accent="rose" icon={AlertTriangle} />
+              <StatCard label={`Notional Risk > ${NEAR_DTE} DTE`} value={fmtCurrencyWhole(dteSplit.far.notional)} sublabel={`${dteSplit.far.shortPuts} short put${dteSplit.far.shortPuts !== 1 ? 's' : ''} · total ${fmtCurrencyWhole(stats.riskInPlay)}`} accent="rose" icon={AlertTriangle} />
             </div>
 
             {/* ==================== YIELD VS BENCHMARKS ==================== */}
@@ -2807,7 +2771,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
             </div>
 
             {/* Same cards split by days to expiry */}
-            <RiskSplitSection trades={TRADES} asOf={(updatedAt ? new Date(updatedAt) : new Date()).toLocaleDateString('en-CA')} />
+            <RiskSplitSection trades={TRADES} asOf={asOf} />
 
             {/* Assignment matrix */}
             <div className="bg-zinc-900/40 border border-zinc-800 rounded-xl overflow-hidden">
