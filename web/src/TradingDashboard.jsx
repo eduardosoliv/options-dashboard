@@ -4,7 +4,7 @@ import { Activity, AlertTriangle, ArrowUpDown, DollarSign, Search, Target, Trend
 import { useMemo, useState } from 'react';
 import AssignmentsSection from './AssignmentsSection.jsx';
 import RiskSplitSection from './RiskSplitSection.jsx';
-import { DRAWDOWNS, inPlaySplit, NEAR_DTE } from './riskSplit.js';
+import { DRAWDOWNS, inPlaySplit, NEAR_DTE, splitScenarios } from './riskSplit.js';
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, ErrorBar, LabelList, Legend, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 
@@ -208,9 +208,12 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
     const m = Math.floor(v.length / 2);
     return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
   };
-  // Open positions split at NEAR_DTE days to expiry (header + Key Metrics + Risk Scenarios).
+  // Open positions split at NEAR_DTE days to expiry (Key Metrics + Risk Scenarios).
   const asOf = (updatedAt ? new Date(updatedAt) : new Date()).toLocaleDateString('en-CA');
   const dteSplit = useMemo(() => inPlaySplit(TRADES, asOf), [asOf]);
+  // −35% drawdown per bucket, shown under the Notional Risk cards.
+  const stress35 = useMemo(() => splitScenarios(TRADES, asOf, NEAR_DTE, [35]), [asOf]);
+  const stressLabel = (s) => `−35%: ${fmtCurrencyWhole(s.capital)} deployed · ${fmtCurrencyWhole(s.loss)} paper loss`;
   const stats = useMemo(() => {
     const closed = TRADES.filter(isClosed);
     const inPlay = TRADES.filter(t => t.status === 'IN PLAY');
@@ -827,21 +830,21 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
           </div>
           <div className="grid grid-cols-2 sm:flex gap-x-6 gap-y-4 sm:gap-10">
             <div>
-              <div className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1">In Play ≤ {NEAR_DTE} DTE</div>
+              <div className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1">In Play</div>
               <div className="font-serif text-3xl sm:text-4xl font-bold num text-sky-400">
-                {fmtCurrencyCompact(dteSplit.near.premium)}
+                {fmtCurrencyCompact(stats.premiumInPlay)}
               </div>
               <div className="text-xs font-mono text-zinc-500 mt-1">
-                {dteSplit.near.shortPuts} short put{dteSplit.near.shortPuts !== 1 ? 's' : ''} · {dteSplit.near.coveredCalls} CC
+                {stats.inPlayShortPuts} short put{stats.inPlayShortPuts !== 1 ? 's' : ''} · {stats.inPlayCoveredCalls} CC
               </div>
             </div>
             <div>
-              <div className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1">In Play {'>'} {NEAR_DTE} DTE</div>
-              <div className="font-serif text-3xl sm:text-4xl font-bold num text-sky-400/70">
-                {fmtCurrencyCompact(dteSplit.far.premium)}
+              <div className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1">Notional Risk</div>
+              <div className="font-serif text-3xl sm:text-4xl font-bold num text-rose-400">
+                {stats.riskInPlay >= 1e6 ? `$${(stats.riskInPlay / 1e6).toFixed(2)}M` : fmtCurrencyCompact(stats.riskInPlay)}
               </div>
               <div className="text-xs font-mono text-zinc-500 mt-1">
-                {dteSplit.far.shortPuts} short put{dteSplit.far.shortPuts !== 1 ? 's' : ''} · {dteSplit.far.coveredCalls} CC
+                {stats.inPlayShortPuts} short put{stats.inPlayShortPuts !== 1 ? 's' : ''}
               </div>
             </div>
             <div className="sm:text-right">
@@ -906,8 +909,8 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <StatCard label={`In Play ≤ ${NEAR_DTE} DTE`} value={fmtCurrency(dteSplit.near.premium)} sublabel={`${dteSplit.near.positions} positions · ${dteSplit.near.shortPuts} short put${dteSplit.near.shortPuts !== 1 ? 's' : ''} · ${dteSplit.near.coveredCalls} covered call${dteSplit.near.coveredCalls !== 1 ? 's' : ''}`} accent="sky" icon={Target} />
               <StatCard label={`In Play > ${NEAR_DTE} DTE`} value={fmtCurrency(dteSplit.far.premium)} sublabel={`${dteSplit.far.positions} positions · ${dteSplit.far.shortPuts} short put${dteSplit.far.shortPuts !== 1 ? 's' : ''} · ${dteSplit.far.coveredCalls} covered call${dteSplit.far.coveredCalls !== 1 ? 's' : ''}`} accent="sky" icon={Target} />
-              <StatCard label={`Notional Risk ≤ ${NEAR_DTE} DTE`} value={fmtCurrencyWhole(dteSplit.near.notional)} sublabel={`${dteSplit.near.shortPuts} short put${dteSplit.near.shortPuts !== 1 ? 's' : ''} · total ${fmtCurrencyWhole(stats.riskInPlay)}`} accent="rose" icon={AlertTriangle} />
-              <StatCard label={`Notional Risk > ${NEAR_DTE} DTE`} value={fmtCurrencyWhole(dteSplit.far.notional)} sublabel={`${dteSplit.far.shortPuts} short put${dteSplit.far.shortPuts !== 1 ? 's' : ''} · total ${fmtCurrencyWhole(stats.riskInPlay)}`} accent="rose" icon={AlertTriangle} />
+              <StatCard label={`Notional Risk ≤ ${NEAR_DTE} DTE`} value={fmtCurrencyWhole(dteSplit.near.notional)} sublabel={`${dteSplit.near.shortPuts} short put${dteSplit.near.shortPuts !== 1 ? 's' : ''} · ${stressLabel(stress35.near[0])}`} accent="rose" icon={AlertTriangle} />
+              <StatCard label={`Notional Risk > ${NEAR_DTE} DTE`} value={fmtCurrencyWhole(dteSplit.far.notional)} sublabel={`${dteSplit.far.shortPuts} short put${dteSplit.far.shortPuts !== 1 ? 's' : ''} · ${stressLabel(stress35.far[0])}`} accent="rose" icon={AlertTriangle} />
             </div>
 
             {/* ==================== YIELD VS BENCHMARKS ==================== */}

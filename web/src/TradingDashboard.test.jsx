@@ -885,16 +885,29 @@ describe('In Play split at 270 DTE', () => {
     }),
   ];
 
-  it('splits the header and Key Metrics into ≤ and > 270 DTE', () => {
+  it('shows header totals and splits Key Metrics into ≤ and > 270 DTE', () => {
     const { container } = render(
       <TradingDashboard tradesData={trades} updatedAt="2026-12-01T12:00:00" />,
     );
     const text = container.textContent;
     expect(text).not.toContain('LEAPS (2028)');
-    expect(text).toContain('In Play ≤ 270 DTE$1.0k1 short put · 0 CC');
-    expect(text).toContain('In Play > 270 DTE$3.2k1 short put · 1 CC');
-    expect(text).toContain('Notional Risk ≤ 270 DTE$9,0001 short put · total $17,000');
-    expect(text).toContain('Notional Risk > 270 DTE$8,0001 short put · total $17,000');
+    expect(text).toContain('In Play$4.2k2 short puts · 1 CC');
+    expect(text).toContain('Notional Risk$17.0k2 short puts');
+    expect(text).toContain(
+      'Notional Risk ≤ 270 DTE$9,0001 short put · −35%: $9,000 deployed · $2,500 paper loss',
+    );
+    expect(text).toContain(
+      'Notional Risk > 270 DTE$8,0001 short put · −35%: $8,000 deployed · $1,500 paper loss',
+    );
+    expect(text).not.toContain('total $17,000');
     expect(text).toContain('2 positions · 1 short put · 1 covered call');
+  });
+
+  it('shows header Notional Risk in millions from $1M', () => {
+    const big = [open({ expires: 'Aug 28, 27', strike: 90, premium: 1000, riskLevel: 1_029_650 })];
+    const { container } = render(
+      <TradingDashboard tradesData={big} updatedAt="2026-12-01T12:00:00" />,
+    );
+    expect(container.textContent).toContain('Notional Risk$1.03M1 short put');
   });
 });

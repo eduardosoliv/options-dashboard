@@ -53,6 +53,22 @@ describe('splitScenarios', () => {
   });
 });
 
+describe('splitScenarios drawdowns', () => {
+  it('runs only the requested drawdown levels', () => {
+    const { near } = splitScenarios([put({ strike: 90 })], AS_OF, 270, [35]);
+    expect(near).toEqual([
+      {
+        drawdown: 35,
+        assignedCount: 1,
+        totalCount: 1,
+        capital: 9000,
+        loss: 2500,
+        pctDeployed: 100,
+      },
+    ]);
+  });
+});
+
 describe('inPlaySplit', () => {
   it('splits open puts and calls at 270 DTE with premium and put notional', () => {
     const { near, far } = inPlaySplit(
