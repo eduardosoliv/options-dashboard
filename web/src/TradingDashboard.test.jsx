@@ -840,3 +840,21 @@ describe('Exposure & P&L section', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 });
+
+describe('Risk Scenarios DTE split', () => {
+  it('adds ≤ 270 and > 270 DTE card sets between the cards and the matrix', () => {
+    const { container } = render(<TradingDashboard tradesData={TRADES} />);
+    fireEvent.click(within(container).getByRole('button', { name: 'Risk Scenarios' }));
+    const text = container.textContent;
+    const order = [
+      'Drawdown Scenarios',
+      'Expiring ≤ 270 DTE',
+      'Expiring > 270 DTE',
+      'Per-Position by Drawdown',
+    ].map((label) => text.indexOf(label));
+    expect(order.every((p) => p >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // 6 original cards + 6 per bucket.
+    expect(text.match(/−35% Drawdown/g)).toHaveLength(3);
+  });
+});
