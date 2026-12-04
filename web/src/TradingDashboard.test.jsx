@@ -927,3 +927,16 @@ describe('P&L by DTE', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 });
+
+describe('Header Net Realized P&L', () => {
+  it('shows the total in thousands, one decimal', () => {
+    const { container } = render(<TradingDashboard tradesData={TRADES} />);
+    expect(container.textContent).toContain('Net Realized P&L-$2.6kwin: 66.7% · 3 closed');
+  });
+
+  it('rounds rather than truncates', () => {
+    const win = { ...TRADES[0], status: 'CLOSED', gainLoss: 114_084.44 };
+    const { container } = render(<TradingDashboard tradesData={[win]} />);
+    expect(container.textContent).toContain('Net Realized P&L$114.1k');
+  });
+});

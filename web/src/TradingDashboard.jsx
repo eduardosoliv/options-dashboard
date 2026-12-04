@@ -851,9 +851,9 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
             <div className="sm:text-right">
               <div className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1">Net Realized P&L</div>
               <div className={`font-serif text-3xl sm:text-4xl font-bold num ${stats.totalGain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                {stats.totalGain >= 0 ? '+' : ''}{fmtCurrency(stats.totalGain)}
+                {stats.totalGain < 0 ? '-' : ''}${(Math.abs(stats.totalGain) / 1000).toFixed(1)}k
               </div>
-              <div className="text-xs font-mono text-zinc-500 mt-1">{stats.closed > 0 ? ((stats.wins / stats.closed) * 100).toFixed(1) : '0.0'}% win rate · {stats.closed} closed</div>
+              <div className="text-xs font-mono text-zinc-500 mt-1">win: {stats.closed > 0 ? ((stats.wins / stats.closed) * 100).toFixed(1) : '0.0'}% · {stats.closed} closed</div>
             </div>
           </div>
         </div>
