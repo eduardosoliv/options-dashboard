@@ -909,8 +909,8 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
             {/* Row 3: Open exposure */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <StatCard label={`In Play ≤ ${NEAR_DTE} DTE`} value={fmtCurrency(dteSplit.near.premium)} sublabel={`${dteSplit.near.positions} positions · ${dteSplit.near.shortPuts} short put${dteSplit.near.shortPuts !== 1 ? 's' : ''} · ${dteSplit.near.coveredCalls} covered call${dteSplit.near.coveredCalls !== 1 ? 's' : ''}`} accent="sky" icon={Target} />
-              <StatCard label={`In Play > ${NEAR_DTE} DTE`} value={fmtCurrency(dteSplit.far.premium)} sublabel={`${dteSplit.far.positions} positions · ${dteSplit.far.shortPuts} short put${dteSplit.far.shortPuts !== 1 ? 's' : ''} · ${dteSplit.far.coveredCalls} covered call${dteSplit.far.coveredCalls !== 1 ? 's' : ''}`} accent="sky" icon={Target} />
               <StatCard label={`Notional Risk ≤ ${NEAR_DTE} DTE`} value={fmtCurrencyWhole(dteSplit.near.notional)} sublabel={`${dteSplit.near.shortPuts} short put${dteSplit.near.shortPuts !== 1 ? 's' : ''} · ${stressLabel(stress35.near[0])}`} accent="rose" icon={AlertTriangle} />
+              <StatCard label={`In Play > ${NEAR_DTE} DTE`} value={fmtCurrency(dteSplit.far.premium)} sublabel={`${dteSplit.far.positions} positions · ${dteSplit.far.shortPuts} short put${dteSplit.far.shortPuts !== 1 ? 's' : ''} · ${dteSplit.far.coveredCalls} covered call${dteSplit.far.coveredCalls !== 1 ? 's' : ''}`} accent="sky" icon={Target} />
               <StatCard label={`Notional Risk > ${NEAR_DTE} DTE`} value={fmtCurrencyWhole(dteSplit.far.notional)} sublabel={`${dteSplit.far.shortPuts} short put${dteSplit.far.shortPuts !== 1 ? 's' : ''} · ${stressLabel(stress35.far[0])}`} accent="rose" icon={AlertTriangle} />
             </div>
 

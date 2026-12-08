@@ -134,8 +134,8 @@ describe('TradingDashboard', () => {
       'Realized Gains',
       'Realized Losses',
       'In Play ≤ 270 DTE',
-      'In Play > 270 DTE',
       'Notional Risk ≤ 270 DTE',
+      'In Play > 270 DTE',
       'Notional Risk > 270 DTE',
     ];
     const positions = labels.map((l) => keyMetrics.indexOf(l));
