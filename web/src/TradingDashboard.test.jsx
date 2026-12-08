@@ -330,6 +330,41 @@ describe('TradingDashboard In Play sections', () => {
   });
 });
 
+describe('TradingDashboard Expiring Soon windows', () => {
+  // Noon local on Jun 1, 26, so an expiry N calendar days later is N days left.
+  const updatedAt = new Date(2026, 5, 1, 12).toISOString();
+  const expiring = [
+    ['ZQA', 'Jun 30, 26'], // 29 days
+    ['ZQB', 'Jul 1, 26'], // 30 days
+    ['ZQC', 'Jul 30, 26'], // 59 days
+    ['ZQD', 'Jul 31, 26'], // 60 days
+    ['ZQE', 'Aug 30, 26'], // 90 days
+    ['ZQF', 'Aug 31, 26'], // 91 days
+  ].map(([ticker, expires]) => ({ ...TRADES[0], ticker, expires }));
+  const windowText = (text, title, next) =>
+    text.slice(text.indexOf(title), text.indexOf(next, text.indexOf(title)));
+
+  it('buckets open positions into < 30, ≥ 30 and < 60, and ≥ 60 and ≤ 90 days', () => {
+    const { container } = render(<TradingDashboard tradesData={expiring} updatedAt={updatedAt} />);
+    fireEvent.click(within(container).getByRole('button', { name: 'In Play Analytics' }));
+    const text = container.textContent;
+    expect(text).toContain('open positions expiring within 90 days');
+    const under30 = windowText(text, 'Expiring in < 30 Days', 'Expiring in ≥ 30');
+    const under60 = windowText(text, 'Expiring in ≥ 30 and < 60 Days', 'Expiring in ≥ 60');
+    const under90 = windowText(text, 'Expiring in ≥ 60 and ≤ 90 Days', 'Positions & Premium');
+    const tickersIn = (s) => expiring.map((t) => t.ticker).filter((k) => s.includes(k));
+    expect(tickersIn(under30)).toEqual(['ZQA']);
+    expect(tickersIn(under60)).toEqual(['ZQB', 'ZQC']);
+    expect(tickersIn(under90)).toEqual(['ZQD', 'ZQE']);
+  });
+
+  it('shows an empty message for each window with nothing expiring', () => {
+    const { container } = render(<TradingDashboard tradesData={[]} updatedAt={updatedAt} />);
+    fireEvent.click(within(container).getByRole('button', { name: 'In Play Analytics' }));
+    expect(container.textContent).toContain('No open positions expiring in ≥ 60 and ≤ 90 days.');
+  });
+});
+
 // JPM/GOOGL closed via formula, AMZN 435P assigned at 397.85, VEEV 250C called at 260.21.
 const reconciled = [
   TRADES[0],

@@ -2311,11 +2311,11 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
               <div className="flex items-baseline gap-3 mb-3 border-b border-zinc-800 pb-2">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-amber-400 px-2 py-0.5 border border-amber-500/40 rounded">Section</span>
                 <h2 className="font-serif text-xl sm:text-2xl font-semibold">Expiring Soon</h2>
-                <span className="text-xs font-mono text-zinc-500">— open positions expiring within 60 days</span>
+                <span className="text-xs font-mono text-zinc-500">— open positions expiring within 90 days</span>
               </div>
             </div>
 
-            {/* Open positions expiring soon — two windows: < 30 days, then 30–60 days */}
+            {/* Open positions expiring soon — three windows: < 30, ≥ 30 and < 60, ≥ 60 and ≤ 90 days */}
             {(() => {
               const now = updatedAt ? new Date(updatedAt) : new Date();
               const MS_DAY = 86400000;
@@ -2479,7 +2479,8 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
               return (
                 <>
                   {renderWindow('Expiring in < 30 Days', 'No open positions expiring within 30 days.', d => d < 30)}
-                  {renderWindow('Expiring in 30–60 Days', 'No open positions expiring in 30–60 days.', d => d >= 30 && d <= 60)}
+                  {renderWindow('Expiring in ≥ 30 and < 60 Days', 'No open positions expiring in ≥ 30 and < 60 days.', d => d >= 30 && d < 60)}
+                  {renderWindow('Expiring in ≥ 60 and ≤ 90 Days', 'No open positions expiring in ≥ 60 and ≤ 90 days.', d => d >= 60 && d <= 90)}
                 </>
               );
             })()}
