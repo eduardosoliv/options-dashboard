@@ -89,7 +89,9 @@ Raw equivalents: `cd fetcher && uv run <ruff|mypy|pytest>`; `cd web && npm run <
   the In Play and Notional Risk totals), and the Notional Risk
   By Ticker chart stacked by the same 270 DTE split (`isNearDte`), and the
   active tab held in the URL hash via `useViewHash` (`VIEWS` lists the tab ids), and notional
-  risk per bucket under the Buffer Levels (In Play) chart's x-axis labels.
+  risk per bucket under the Buffer Levels (In Play) chart's x-axis labels, and premium in
+  play on the Overview In Play chart (own axis) via the exported
+  `buildInPlayOverTime`.
 - It reads all trade data from `const TRADES = tradesData;` (first line of the
   component). `App.jsx` remounts it via `key={sig}` when data changes, so its
   many `useMemo(…, [])` hooks recompute — do not "fix" those empty deps.
@@ -180,7 +182,9 @@ wrong side of the strike, each lot used once.
   render smoke test that mounts the full dashboard with a fixture). The render
   test guards against breakage on dependency upgrades; jsdom can't lay out SVG
   charts, so it verifies *mount*, not visual layout — a human should eyeball the
-  live dashboard after major UI/recharts changes. `App.test.jsx` drives `App`
+  live dashboard after major UI/recharts changes. `InPlayChart.test.jsx` mocks
+  `ResponsiveContainer` to a fixed size so legends/ticks render when a test
+  needs them. `App.test.jsx` drives `App`
   with a mocked `fetch` (trades + benchmarks loading); `web/vite.config.test.js`
   covers the dev-server middleware that serves `dist/trades.json` and
   `dist/benchmarks.json` / `dist/assignments.json` during `just dev` (every fetcher output file must be

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import TradingDashboard, { buildEquityCash } from './TradingDashboard.jsx';
+import TradingDashboard, { buildEquityCash, buildInPlayOverTime } from './TradingDashboard.jsx';
 
 // recharts' ResponsiveContainer uses ResizeObserver, which jsdom doesn't provide.
 beforeAll(() => {
@@ -881,7 +881,7 @@ describe('Exposure & P&L section', () => {
     expect(text).not.toContain('Equity & Exposure');
     const order = [
       'Exposure & P&L— open risk and realized P&L over time',
-      'Open Positions & Notional Risk Over Time',
+      'Open Positions, Premium & Notional Risk Over Time',
       'Cumulative Realized P&L',
       'Winners & Losers',
     ].map((label) => text.indexOf(label));
@@ -985,5 +985,43 @@ describe('Header Net Realized P&L', () => {
     const win = { ...TRADES[0], status: 'CLOSED', gainLoss: 114_084.44 };
     const { container } = render(<TradingDashboard tradesData={[win]} />);
     expect(container.textContent).toContain('Net Realized P&L$114.1k');
+  });
+});
+
+// biome-ignore lint/security/noSecrets: a function name, not a secret
+describe('buildInPlayOverTime', () => {
+  it('adds premium in play on the open date and removes it on the close date', () => {
+    const series = buildInPlayOverTime([
+      eqTrade({
+        type: 'Short Put',
+        premiumCollected: 400,
+        closeCost: 150,
+        gainLoss: 250,
+        capital: 10_000,
+      }),
+      eqTrade({
+        acquired: 'Jan 10, 26',
+        expires: 'Mar 20, 26',
+        status: 'IN PLAY',
+        type: 'Short Put',
+        closedOn: null,
+        premium: 300,
+        riskLevel: 9000,
+      }),
+    ]);
+    expect(series).toEqual([
+      { date: 'Jan 5, 26', count: 1, notional: 10_000, premium: 400 },
+      { date: 'Jan 10, 26', count: 2, notional: 19_000, premium: 700 },
+      { date: 'Jan 20, 26', count: 1, notional: 9000, premium: 300 },
+    ]);
+  });
+
+  it("counts covered-call premium but not notional, and an expired row's gain when it has no formula", () => {
+    const series = buildInPlayOverTime([
+      eqTrade({ type: 'Covered Call', premiumCollected: 200, capital: 10_000 }),
+      eqTrade({ status: 'EXPIRED', gainLoss: 120 }),
+    ]);
+    expect(series[0]).toEqual({ date: 'Jan 5, 26', count: 2, notional: 0, premium: 320 });
+    expect(series.at(-1)).toEqual({ date: 'Jan 20, 26', count: 0, notional: 0, premium: 0 });
   });
 });
