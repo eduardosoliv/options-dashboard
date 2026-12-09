@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import AssignmentsSection from './AssignmentsSection.jsx';
 import RiskSplitSection from './RiskSplitSection.jsx';
 import DtePnLSection from './DtePnLSection.jsx';
-import { DRAWDOWNS, inPlaySplit, NEAR_DTE, splitScenarios } from './riskSplit.js';
+import { DRAWDOWNS, inPlaySplit, isNearDte, NEAR_DTE, splitScenarios } from './riskSplit.js';
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, ErrorBar, LabelList, Legend, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 
@@ -691,24 +691,21 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
   }, []);
 
   // Notional risk grouped by ticker — only short puts have notional risk.
-  // Split by expiry year: notional2026, notional2027, notionalBeyond (after 2027).
+  // Split at NEAR_DTE days to expiry: notionalNear (≤) and notionalFar (>).
   const notionalByTicker = useMemo(() => {
     const map = {};
     TRADES.filter(t => t.status === 'IN PLAY' && t.type === 'Short Put').forEach(t => {
-      if (!map[t.ticker]) map[t.ticker] = { notional: 0, notional2026: 0, notional2027: 0, notionalBeyond: 0, contracts: 0 };
+      if (!map[t.ticker]) map[t.ticker] = { notional: 0, notionalNear: 0, notionalFar: 0, contracts: 0 };
       const risk = t.riskLevel || 0;
-      const d = parseDate(t.expires);
-      const yr = d ? d.getFullYear() : 0;
       map[t.ticker].notional += risk;
-      if (yr > 2027) map[t.ticker].notionalBeyond += risk;
-      else if (yr === 2027) map[t.ticker].notional2027 += risk;
-      else map[t.ticker].notional2026 += risk;
+      if (isNearDte(t.expires, asOf)) map[t.ticker].notionalNear += risk;
+      else map[t.ticker].notionalFar += risk;
       map[t.ticker].contracts += t.contracts;
     });
     return Object.entries(map)
-      .map(([ticker, v]) => ({ ticker, notional: v.notional, notional2026: v.notional2026, notional2027: v.notional2027, notionalBeyond: v.notionalBeyond, contracts: v.contracts }))
+      .map(([ticker, v]) => ({ ticker, notional: v.notional, notionalNear: v.notionalNear, notionalFar: v.notionalFar, contracts: v.contracts }))
       .sort((a, b) => b.notional - a.notional);
-  }, []);
+  }, [asOf]);
 
   // Open positions grouped by expiration date — sorted closest to furthest
   const openPositionsByExpiration = useMemo(() => {
@@ -2671,9 +2668,8 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                         <div style={TOOLTIP_STYLE.contentStyle}>
                           <div style={TOOLTIP_STYLE.labelStyle}>{d.ticker}</div>
                           <div style={TOOLTIP_STYLE.itemStyle}>Notional Risk: {fmtCurrencyWhole(d.notional)}</div>
-                          <div style={{ ...TOOLTIP_STYLE.itemStyle, color: '#fb7185' }}>Expires 2026: {fmtCurrencyWhole(d.notional2026)}</div>
-                          <div style={{ ...TOOLTIP_STYLE.itemStyle, color: '#fbbf24' }}>Expires 2027: {fmtCurrencyWhole(d.notional2027)}</div>
-                          <div style={{ ...TOOLTIP_STYLE.itemStyle, color: '#38bdf8' }}>LEAPS (2028): {fmtCurrencyWhole(d.notionalBeyond)}</div>
+                          <div style={{ ...TOOLTIP_STYLE.itemStyle, color: '#fbbf24' }}>≤ {NEAR_DTE} DTE: {fmtCurrencyWhole(d.notionalNear)}</div>
+                          <div style={{ ...TOOLTIP_STYLE.itemStyle, color: '#38bdf8' }}>&gt; {NEAR_DTE} DTE: {fmtCurrencyWhole(d.notionalFar)}</div>
                           <div style={TOOLTIP_STYLE.itemStyle}>Contracts: {d.contracts}</div>
                         </div>
                       );
@@ -2681,11 +2677,11 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                   />
                   <Legend
                     wrapperStyle={{ fontSize: 11, fontFamily: 'IBM Plex Mono, monospace' }}
-                    formatter={(value) => value === 'notional2026' ? 'Expires 2026' : value === 'notional2027' ? 'Expires 2027' : 'LEAPS (2028)'}
+                    itemSorter={null}
+                    formatter={(value) => value === 'notionalNear' ? `≤ ${NEAR_DTE} DTE` : `> ${NEAR_DTE} DTE`}
                   />
-                  <Bar dataKey="notional2026" stackId="risk" fill="#fb7185" stroke="#18181b" strokeWidth={1} radius={[4, 0, 0, 4]} />
-                  <Bar dataKey="notional2027" stackId="risk" fill="#fbbf24" stroke="#18181b" strokeWidth={1} />
-                  <Bar dataKey="notionalBeyond" stackId="risk" fill="#38bdf8" stroke="#18181b" strokeWidth={1} radius={[0, 4, 4, 0]}>
+                  <Bar dataKey="notionalNear" stackId="risk" fill="#fbbf24" stroke="#18181b" strokeWidth={1} radius={[4, 0, 0, 4]} />
+                  <Bar dataKey="notionalFar" stackId="risk" fill="#38bdf8" stroke="#18181b" strokeWidth={1} radius={[0, 4, 4, 0]}>
                     <LabelList
                       dataKey="notional"
                       position="right"

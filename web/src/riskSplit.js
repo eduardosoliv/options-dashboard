@@ -86,6 +86,19 @@ export function splitScenarios(trades, asOf, nearDte = NEAR_DTE, drawdowns = DRA
 }
 
 /**
+ * Whether a trade expiring on `expires` falls in the near bucket (≤ `nearDte`
+ * days to expiry). An unparseable expiry counts as near.
+ * @param {string | null} expires
+ * @param {string} asOf ISO date the days to expiry are counted from
+ * @param {number} [nearDte]
+ * @returns {boolean}
+ */
+export function isNearDte(expires, asOf, nearDte = NEAR_DTE) {
+  const exp = tradeDateToIso(expires);
+  return !exp || daysBetween(asOf, exp) <= nearDte;
+}
+
+/**
  * @typedef {{
  *   positions: number,
  *   shortPuts: number,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAWDOWNS, inPlaySplit, splitScenarios } from './riskSplit.js';
+import { DRAWDOWNS, inPlaySplit, isNearDte, splitScenarios } from './riskSplit.js';
 
 /** @typedef {import('./riskSplit.js').PutLike} PutLike */
 
@@ -95,5 +95,23 @@ describe('inPlaySplit', () => {
       premium: 300,
       notional: 20_000,
     });
+  });
+});
+
+describe('isNearDte', () => {
+  it('counts 270 days to expiry as near and 271 as far', () => {
+    expect(isNearDte('Aug 28, 27', AS_OF)).toBe(true);
+    expect(isNearDte('Aug 29, 27', AS_OF)).toBe(false);
+    expect(isNearDte('Jan 21, 28', AS_OF)).toBe(false);
+  });
+
+  it('honours a custom cutoff', () => {
+    expect(isNearDte('Feb 19, 27', AS_OF, 30)).toBe(false);
+    expect(isNearDte('Feb 19, 27', AS_OF, 90)).toBe(true);
+  });
+
+  it('treats a missing or unparseable expiry as near', () => {
+    expect(isNearDte(null, AS_OF)).toBe(true);
+    expect(isNearDte('not a date', AS_OF)).toBe(true);
   });
 });
