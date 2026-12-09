@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import AssignmentsSection from './AssignmentsSection.jsx';
 import RiskSplitSection from './RiskSplitSection.jsx';
 import DtePnLSection from './DtePnLSection.jsx';
+import { useViewHash } from './viewHash.js';
 import { DRAWDOWNS, inPlaySplit, isNearDte, NEAR_DTE, splitScenarios } from './riskSplit.js';
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, ErrorBar, LabelList, Legend, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
@@ -43,6 +44,9 @@ const TOOLTIP_STYLE = {
   labelStyle: { color: '#fafafa', fontWeight: 600, marginBottom: 4 },
   itemStyle: { color: '#e4e4e7' },
 };
+// Tab ids, in the order of the view tabs; the active one is kept in the URL hash.
+const VIEWS = ['overview', 'pnl', 'inplay', 'scenarios', 'goal', 'puts', 'calls'];
+
 const parseDate = (s) => {
   if (!s) return null;
   const [mon, day, yr] = s.replace(',', '').split(' ');
@@ -145,7 +149,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState('expires');
   const [sortDir, setSortDir] = useState('asc');
-  const [activeView, setActiveView] = useState('overview'); // overview, charts, puts, calls
+  const [activeView, setActiveView] = useViewHash('overview', VIEWS); // overview, charts, puts, calls
   const [yieldSortKey, setYieldSortKey] = useState('annYield');
   const [yieldSortDir, setYieldSortDir] = useState('desc');
 
