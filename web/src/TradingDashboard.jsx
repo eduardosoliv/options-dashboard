@@ -2114,7 +2114,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
             <div className="bg-zinc-900/40 border border-zinc-800 rounded-xl p-4 sm:p-6">
               <div className="text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1">Risk Distribution</div>
               <div className="font-serif text-xl sm:text-2xl font-semibold mb-4">Buffer Levels (In Play)</div>
-              <ResponsiveContainer width="100%" height={300}>
+              <ResponsiveContainer width="100%" height={320}>
                 <BarChart data={riskByCategory} margin={{ top: 20, right: 20, left: 0, bottom: 18 }}>
                   <CartesianGrid stroke="#27272a" strokeDasharray="2 2" />
                   <XAxis
@@ -2122,12 +2122,14 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                     stroke="#71717a"
                     fontSize={11}
                     interval={0}
+                    height={48}
                     tick={({ x, y, payload }) => {
                       const item = riskByCategory.find(d => d.name === payload.value);
                       return (
                         <g transform={`translate(${x},${y})`}>
                           <text x={0} y={0} dy={14} textAnchor="middle" fill="#a1a1aa" fontSize={11} fontFamily="IBM Plex Mono, monospace">{payload.value}</text>
                           <text x={0} y={0} dy={28} textAnchor="middle" fill="#52525b" fontSize={10} fontFamily="IBM Plex Mono, monospace">({item?.range})</text>
+                          <text x={0} y={0} dy={42} textAnchor="middle" fill="#fb7185" fontSize={10} fontFamily="IBM Plex Mono, monospace">{fmtCurrencyCompact(item?.notional)}</text>
                         </g>
                       );
                     }}
