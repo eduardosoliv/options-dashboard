@@ -58,6 +58,48 @@ const isWin = (t) => t.gainLoss > 0;
 const isLoss = (t) => t.gainLoss < 0;
 const isClosed = (t) => t.status !== 'IN PLAY';
 
+// Open positions count, premium in play and notional risk over time, reconstructed
+// from acquired/closed dates. Premium is the opening credit: col H while in play,
+// the Gain/Loss formula premium once finished (an EXPIRED row without a formula
+// falls back to its gain, as in the Premium Collected stat).
+export function buildInPlayOverTime(TRADES) {
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const fmtD = (d) => `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear() - 2000}`;
+  const events = [];
+  TRADES.forEach(t => {
+    // Notional only applies to short puts: riskLevel (in-play) or capital (closed)
+    const notional = t.type === 'Short Put' ? (t.riskLevel || t.capital || 0) : 0;
+    const premium = t.status === 'IN PLAY'
+      ? (t.premium || 0)
+      : (t.premiumCollected ?? (t.status === 'EXPIRED' ? (t.gainLoss || 0) : 0));
+    const open = parseDate(t.acquired);
+    if (open) events.push({ d: open, delta: 1, notional, premium });
+    if (t.status !== 'IN PLAY') {
+      const close = parseDate(t.closedOn || t.expires);
+      if (close) events.push({ d: close, delta: -1, notional: -notional, premium: -premium });
+    }
+  });
+  events.sort((a, b) => a.d - b.d);
+  const series = [];
+  let count = 0;
+  let notional = 0;
+  let premium = 0;
+  events.forEach(e => {
+    count += e.delta;
+    notional += e.notional;
+    premium += e.premium;
+    const label = fmtD(e.d);
+    if (series.length && series[series.length - 1].date === label) {
+      series[series.length - 1].count = count;
+      series[series.length - 1].notional = notional;
+      series[series.length - 1].premium = premium;
+    } else {
+      series.push({ date: label, count, notional, premium });
+    }
+  });
+  return series;
+}
+
 // Realized P&L and actual cash flow on one daily timeline.
 // Cash: +premium on the open date, -buyback on the close date, and the stock leg:
 // ASSIGNED = capital deployed (shares bought at strike), CALLED = capital received
@@ -610,38 +652,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
 
   const equityCash = useMemo(() => buildEquityCash(TRADES), []);
 
-  // Open positions count + notional risk over time, reconstructed from acquired/closed dates
-  const inPlayOverTime = useMemo(() => {
-    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    const fmtD = (d) => `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear() - 2000}`;
-    const events = [];
-    TRADES.forEach(t => {
-      // Notional only applies to short puts: riskLevel (in-play) or capital (closed)
-      const notional = t.type === 'Short Put' ? (t.riskLevel || t.capital || 0) : 0;
-      const open = parseDate(t.acquired);
-      if (open) events.push({ d: open, delta: 1, notional });
-      if (t.status !== 'IN PLAY') {
-        const close = parseDate(t.closedOn || t.expires);
-        if (close) events.push({ d: close, delta: -1, notional: -notional });
-      }
-    });
-    events.sort((a, b) => a.d - b.d);
-    const series = [];
-    let count = 0;
-    let notional = 0;
-    events.forEach(e => {
-      count += e.delta;
-      notional += e.notional;
-      const label = fmtD(e.d);
-      if (series.length && series[series.length - 1].date === label) {
-        series[series.length - 1].count = count;
-        series[series.length - 1].notional = notional;
-      } else {
-        series.push({ date: label, count, notional });
-      }
-    });
-    return series;
-  }, []);
+  const inPlayOverTime = useMemo(() => buildInPlayOverTime(TRADES), []);
 
   const riskByCategory = useMemo(() => {
     const map = {};
@@ -1058,11 +1069,12 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
             <div className="bg-zinc-900/40 border border-zinc-800 rounded-xl p-4 sm:p-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <div className="text-xs font-mono uppercase tracking-wider text-zinc-500">Open Positions & Notional Risk Over Time</div>
+                  <div className="text-xs font-mono uppercase tracking-wider text-zinc-500">Open Positions, Premium & Notional Risk Over Time</div>
                   <div className="font-serif text-2xl font-semibold mt-1">In Play</div>
                 </div>
                 <div className="text-right">
-                  <div className="text-2xl font-mono font-semibold num text-sky-400">{stats.inPlay}</div>
+                  <div className="text-2xl font-mono font-semibold num text-violet-400">{stats.inPlay}</div>
+                  <div className="text-xs font-mono num text-sky-400">{fmtCurrencyWhole(stats.premiumInPlay)}</div>
                   <div className="text-xs font-mono num text-rose-400">{fmtCurrencyWhole(stats.riskInPlay)}</div>
                 </div>
               </div>
@@ -1076,7 +1088,8 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                   </defs>
                   <CartesianGrid stroke="#27272a" strokeDasharray="2 2" />
                   <XAxis dataKey="date" stroke="#71717a" fontSize={10} />
-                  <YAxis yAxisId="count" stroke="#38bdf8" fontSize={10} allowDecimals={false} />
+                  <YAxis yAxisId="count" stroke="#a78bfa" fontSize={10} allowDecimals={false} />
+                  <YAxis yAxisId="premium" stroke="#38bdf8" fontSize={10} tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`} />
                   <YAxis yAxisId="notional" orientation="right" stroke="#fb7185" fontSize={10} tickFormatter={(v) => `$${(v/1000).toFixed(0)}k`} />
                   <Tooltip
                     {...TOOLTIP_STYLE}
@@ -1086,7 +1099,8 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                       return (
                         <div style={TOOLTIP_STYLE.contentStyle}>
                           <div style={TOOLTIP_STYLE.labelStyle}>{label}</div>
-                          <div style={{ ...TOOLTIP_STYLE.itemStyle, color: '#38bdf8' }}>Open Positions: {d.count}</div>
+                          <div style={{ ...TOOLTIP_STYLE.itemStyle, color: '#a78bfa' }}>Open Positions: {d.count}</div>
+                          <div style={{ ...TOOLTIP_STYLE.itemStyle, color: '#38bdf8' }}>Premium in Play: {fmtCurrencyWhole(d.premium)}</div>
                           <div style={{ ...TOOLTIP_STYLE.itemStyle, color: '#fb7185' }}>Notional Risk: {fmtCurrencyWhole(d.notional)}</div>
                         </div>
                       );
@@ -1094,9 +1108,11 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                   />
                   <Legend
                     wrapperStyle={{ fontSize: 11, fontFamily: 'IBM Plex Mono, monospace' }}
-                    formatter={(value) => value === 'count' ? 'Open Positions' : 'Notional Risk'}
+                    itemSorter={(item) => ['count', 'premium', 'notional'].indexOf(item.dataKey)}
+                    formatter={(value) => <span style={{ marginRight: 12 }}>{value === 'count' ? 'Open Positions' : value === 'premium' ? 'Premium in Play' : 'Notional Risk'}</span>}
                   />
-                  <Area yAxisId="count" type="stepAfter" dataKey="count" stroke="#38bdf8" strokeWidth={2} fill="url(#inPlayGrad)" />
+                  <Area yAxisId="premium" type="stepAfter" dataKey="premium" stroke="#38bdf8" strokeWidth={2} fill="url(#inPlayGrad)" />
+                  <Line yAxisId="count" type="stepAfter" dataKey="count" stroke="#a78bfa" strokeWidth={2} dot={false} />
                   <Line yAxisId="notional" type="stepAfter" dataKey="notional" stroke="#fb7185" strokeWidth={2} dot={false} />
                 </ComposedChart>
               </ResponsiveContainer>
