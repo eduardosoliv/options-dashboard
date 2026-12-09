@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, within } from '@testing-library/react';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import TradingDashboard, { buildEquityCash } from './TradingDashboard.jsx';
 
 // recharts' ResponsiveContainer uses ResizeObserver, which jsdom doesn't provide.
@@ -17,6 +17,9 @@ beforeAll(() => {
     }
   };
 });
+
+// The active tab lives in the URL hash; start every test on Overview.
+beforeEach(() => window.history.replaceState(null, '', '/'));
 
 // A small fixture spanning both strategies and every status/branch the
 // component keys off: in-play (with risk fields), closed win, assigned loss.
@@ -322,6 +325,15 @@ describe('TradingDashboard In Play sections', () => {
     for (const section of ['At Risk', 'Expiring Soon', 'Positions & Premium', 'Notional Risk']) {
       expect(container.textContent).toContain(section);
     }
+  });
+
+  it('keeps the active tab across a remount, as after a reload or data refresh', () => {
+    const first = render(<TradingDashboard tradesData={TRADES} />);
+    fireEvent.click(within(first.container).getByRole('button', { name: 'In Play Analytics' }));
+    expect(window.location.hash).toBe('#inplay');
+    first.unmount();
+    const { container } = render(<TradingDashboard tradesData={TRADES} />);
+    expect(container.textContent).toContain('Expiring Soon');
   });
 
   it('renders an empty state without crashing on no trades', () => {
