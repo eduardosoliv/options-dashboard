@@ -29,6 +29,7 @@ web/                Vite + React 19 + Tailwind v4 app
   src/RiskSplitSection.jsx ≤ / > 270 DTE drawdown card sets under the Risk Scenarios cards
   src/dtePnL.js            realized P&L bucketed by DTE at open / at close
   src/DtePnLSection.jsx    P&L Analytics: By DTE at Open / Close bar charts (after By Ticker)
+  src/TradeType.jsx        trade type label with the menu's Short Puts / Covered Calls icon
   src/viewHash.js          useViewHash: active tab kept in the URL hash (survives reload + remount)
   src/*.test.*            vitest (loader unit test + jsdom render smoke test)
   trades-example.json      sample dataset for previewing without Google (see README)
@@ -91,7 +92,9 @@ Raw equivalents: `cd fetcher && uv run <ruff|mypy|pytest>`; `cd web && npm run <
   active tab held in the URL hash via `useViewHash` (`VIEWS` lists the tab ids), and notional
   risk per bucket under the Buffer Levels (In Play) chart's x-axis labels, and premium in
   play on the Overview In Play chart (own axis) via the exported
-  `buildInPlayOverTime`.
+  `buildInPlayOverTime`, and the Short Put / Covered Call icons (`TradeType`) in
+  the trade tables' Type cells, and the At Risk Positions table sorted by
+  expiry (earliest first, buffer as tiebreaker).
 - It reads all trade data from `const TRADES = tradesData;` (first line of the
   component). `App.jsx` remounts it via `key={sig}` when data changes, so its
   many `useMemo(…, [])` hooks recompute — do not "fix" those empty deps.
