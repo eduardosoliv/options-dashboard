@@ -1,10 +1,11 @@
 // @ts-nocheck — vendored dashboard component; not type-annotated. Linted by
 // Biome for correctness; excluded from strict tsc type-checking.
-import { Activity, AlertTriangle, ArrowUp, ArrowUpDown, DollarSign, Search, Target, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, DollarSign, Search, Target, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import AssignmentsSection from './AssignmentsSection.jsx';
 import RiskSplitSection from './RiskSplitSection.jsx';
 import DtePnLSection from './DtePnLSection.jsx';
+import SortedTh from './SortedTh.jsx';
 import TradeType from './TradeType.jsx';
 import { useViewHash } from './viewHash.js';
 import { DRAWDOWNS, inPlaySplit, isNearDte, NEAR_DTE, splitScenarios } from './riskSplit.js';
@@ -193,8 +194,8 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
   const [sortKey, setSortKey] = useState('expires');
   const [sortDir, setSortDir] = useState('asc');
   const [activeView, setActiveView] = useViewHash('overview', VIEWS); // overview, charts, puts, calls
-  const [yieldSortKey, setYieldSortKey] = useState('annYield');
-  const [yieldSortDir, setYieldSortDir] = useState('desc');
+  const [yieldSortKey, setYieldSortKey] = useState('closedOn');
+  const [yieldSortDir, setYieldSortDir] = useState('asc');
 
 
   // Filter trades by strategy type
@@ -498,12 +499,12 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
     return rows;
   }, []);
 
-  // All trades that closed at a loss, worst first
+  // All trades that closed at a loss, earliest close first (worst first on ties)
   const losingTrades = useMemo(() => {
     return TRADES
       .filter(t => isClosed(t) && typeof t.gainLoss === 'number' && t.gainLoss < 0)
       .slice()
-      .sort((a, b) => a.gainLoss - b.gainLoss);
+      .sort((a, b) => ((parseDate(a.closedOn) || 0) - (parseDate(b.closedOn) || 0)) || (a.gainLoss - b.gainLoss));
   }, []);
 
   // Short puts that were assigned (i.e. resulted in share ownership)
@@ -511,7 +512,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
     return TRADES
       .filter(t => t.status === 'ASSIGNED' && t.type === 'Short Put')
       .map(t => ({ ...t, shares: t.contracts * 100 }))
-      .sort((a, b) => (parseDate(b.closedOn) || 0) - (parseDate(a.closedOn) || 0));
+      .sort((a, b) => (parseDate(a.closedOn) || 0) - (parseDate(b.closedOn) || 0));
   }, []);
 
   // Short puts: expired/closed worthless vs assigned
@@ -608,12 +609,12 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
     };
   }, []);
 
-  // All covered calls that have closed (always rolled — no shares sold), worst-to-best by date
+  // All covered calls that have closed (always rolled — no shares sold), earliest close first
   const closedCalls = useMemo(() => {
     return TRADES
       .filter(t => isClosed(t) && t.type === 'Covered Call')
       .slice()
-      .sort((a, b) => (parseDate(b.closedOn) || 0) - (parseDate(a.closedOn) || 0));
+      .sort((a, b) => (parseDate(a.closedOn) || 0) - (parseDate(b.closedOn) || 0));
   }, []);
 
   // Covered calls: won vs lost
@@ -1668,7 +1669,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                       <th className="px-3 py-3 text-left">Type</th>
                       <th className="px-3 py-3 text-right">Strike</th>
                       <th className="px-3 py-3 text-left">Status</th>
-                      <th className="px-3 py-3 text-left">Closed</th>
+                      <SortedTh label="Closed" />
                       <th className="px-3 py-3 text-right">Capital Deployed</th>
                       <th className="px-3 py-3 text-right">Loss</th>
                     </tr>
@@ -1725,6 +1726,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                   <thead>
                     <tr className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 border-b border-zinc-800">
                       <th className="px-3 py-3 text-left">Ticker</th>
+                      <SortedTh label="Assigned" />
                       <th className="px-3 py-3 text-right"># of Shares</th>
                       <th className="px-3 py-3 text-right">Strike</th>
                       <th className="px-3 py-3 text-right">Capital Deployed</th>
@@ -1735,6 +1737,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                     {assignedPuts.map((t, i) => (
                       <tr key={i} className="border-b border-zinc-800/50 hover:bg-zinc-800/20">
                         <td className="px-3 py-2 font-mono text-xs font-semibold text-zinc-200">{t.ticker} {t.contracts}×</td>
+                        <td className="px-3 py-2 font-mono text-xs text-zinc-400">{t.closedOn || '—'}</td>
                         <td className="px-3 py-2 text-right font-mono num text-xs text-zinc-300">{t.shares.toLocaleString()}</td>
                         <td className="px-3 py-2 text-right font-mono num text-xs text-zinc-300">${t.strike}</td>
                         <td className="px-3 py-2 text-right font-mono num text-xs text-zinc-400">{t.capital ? fmtCurrencyWhole(t.capital) : '—'}</td>
@@ -1749,6 +1752,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                       <td className="px-3 py-2.5 text-right text-[10px] font-mono uppercase tracking-wider text-zinc-500">
                         Total
                       </td>
+                      <td></td>
                       <td className="px-3 py-2.5 text-right font-mono num text-xs font-semibold text-zinc-200">
                         {assignedPuts.reduce((s, t) => s + t.shares, 0).toLocaleString()}
                       </td>
@@ -1869,8 +1873,8 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                 else { setYieldSortKey(k); setYieldSortDir(k === 'ticker' ? 'asc' : 'desc'); }
               };
               const YTh = ({ label, k, right }) => (
-                <th className={`px-3 py-3 ${right ? 'text-right' : 'text-left'} cursor-pointer select-none hover:text-zinc-300 ${yieldSortKey === k ? 'text-amber-500' : ''}`} onClick={() => handleYieldSort(k)}>
-                  <span className={`inline-flex items-center gap-1 ${right ? 'flex-row-reverse' : ''}`}>{label}{yieldSortKey === k && <span className="text-[8px]">{yieldSortDir === 'asc' ? '▲' : '▼'}</span>}</span>
+                <th className={`px-3 py-3 ${right ? 'text-right' : 'text-left'} cursor-pointer select-none hover:text-zinc-300 ${yieldSortKey === k ? 'text-amber-400' : ''}`} aria-sort={yieldSortKey === k ? (yieldSortDir === 'asc' ? 'ascending' : 'descending') : undefined} onClick={() => handleYieldSort(k)}>
+                  <span className="inline-flex items-center gap-1">{label}{yieldSortKey === k && (yieldSortDir === 'asc' ? <ArrowUp size={10} aria-hidden="true" /> : <ArrowDown size={10} aria-hidden="true" />)}</span>
                 </th>
               );
               const totGain = putYields.reduce((s, y) => s + y.gainLoss, 0);
@@ -1959,7 +1963,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                             <th className="px-3 py-3 text-right">Strike</th>
                             <th className="px-3 py-3 text-right">Price at Call</th>
                             <th className="px-3 py-3 text-left">Acquired</th>
-                            <th className="px-3 py-3 text-left">Called</th>
+                            <SortedTh label="Called" />
                             <th className="px-3 py-3 text-right">Premium</th>
                             <th className="px-3 py-3 text-right">Capital Received</th>
                             <th className="px-3 py-3 text-right">Upside Given Away</th>
@@ -2023,7 +2027,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                       <th className="px-3 py-3 text-right">Strike</th>
                       <th className="px-3 py-3 text-left">Status</th>
                       <th className="px-3 py-3 text-left">Acquired</th>
-                      <th className="px-3 py-3 text-left">Closed</th>
+                      <SortedTh label="Closed" />
                       <th className="px-3 py-3 text-right">Loss/Gain</th>
                     </tr>
                   </thead>
@@ -2184,7 +2188,6 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
               <div className="p-4 sm:p-6 pb-3">
                 <div className="text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1">At Risk Positions</div>
                 <div className="font-serif text-xl sm:text-2xl font-semibold">Alert · Danger · ITM · Deep ITM</div>
-                <div className="text-xs font-mono text-zinc-500 mt-1">Sorted by expiry, earliest first</div>
               </div>
               {(() => {
                 const atRisk = TRADES
@@ -2218,9 +2221,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                         <tr>
                           <th className="px-3 py-3 text-left">Ticker</th>
                           <th className="px-3 py-3 text-left">Type</th>
-                          <th className="px-3 py-3 text-left text-amber-400" aria-sort="ascending">
-                            <span className="inline-flex items-center gap-1">Expires <ArrowUp size={10} /></span>
-                          </th>
+                          <SortedTh label="Expires" />
                           <th className="px-3 py-3 text-right">Strike</th>
                           <th className="px-3 py-3 text-right">Price</th>
                           <th className="px-3 py-3 text-right">Break-Even</th>
@@ -2386,7 +2387,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                             <th className="px-3 py-3 text-left">Ticker</th>
                             <th className="px-3 py-3 text-left">Type</th>
                             <th className="px-3 py-3 text-left">Expires</th>
-                            <th className="px-3 py-3 text-right">Days Left</th>
+                            <SortedTh label="DTE" right />
                             <th className="px-3 py-3 text-right">Strike</th>
                             <th className="px-3 py-3 text-right">Price</th>
                             <th className="px-3 py-3 text-right">Buffer %</th>
@@ -2816,7 +2817,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                       <th className="px-3 py-3 text-left">Ticker</th>
                       <th className="px-3 py-3 text-right">Strike</th>
                       <th className="px-3 py-3 text-right">Price</th>
-                      <th className="px-3 py-3 text-right">Buffer</th>
+                      <SortedTh label="Buffer" right />
                       {scenarios.map(s => (
                         <th key={s.drawdown} className="px-3 py-3 text-center">−{s.drawdown}%</th>
                       ))}
@@ -2888,7 +2889,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                 </table>
               </div>
               <div className="px-4 sm:px-6 py-3 text-[10px] font-mono text-zinc-600 border-t border-zinc-800">
-                Sorted by buffer ascending · <span className="text-rose-400">●</span> assigned · <span className="text-zinc-600">○</span> safe
+                <span className="text-rose-400">●</span> assigned · <span className="text-zinc-600">○</span> safe
               </div>
             </div>
           </div>
@@ -3253,16 +3254,17 @@ function FilterGroup({ label, options, value, onChange }) {
   );
 }
 
-function SortableTh({ label, k, sortKey, onSort, right }) {
+function SortableTh({ label, k, sortKey, sortDir, onSort, right }) {
   const active = sortKey === k;
+  const Arrow = !active ? ArrowUpDown : sortDir === 'asc' ? ArrowUp : ArrowDown;
   return (
-    <th className={`px-3 py-3 ${right ? 'text-right' : 'text-left'} select-none`}>
+    <th className={`px-3 py-3 ${right ? 'text-right' : 'text-left'} select-none`} aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
       <button
         onClick={() => onSort(k)}
         className={`inline-flex items-center gap-1 hover:text-zinc-200 transition-colors ${active ? 'text-amber-400' : ''}`}
       >
         {label}
-        <ArrowUpDown size={10} />
+        <Arrow size={10} aria-hidden="true" />
       </button>
     </th>
   );
