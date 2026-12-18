@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import AssignmentsSection from './AssignmentsSection.jsx';
 import RiskSplitSection from './RiskSplitSection.jsx';
 import DtePnLSection from './DtePnLSection.jsx';
+import TradeType from './TradeType.jsx';
 import { useViewHash } from './viewHash.js';
 import { DRAWDOWNS, inPlaySplit, isNearDte, NEAR_DTE, splitScenarios } from './riskSplit.js';
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, ErrorBar, LabelList, Legend, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -1676,7 +1677,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                     {losingTrades.map((t, i) => (
                       <tr key={i} className="border-b border-zinc-800/50 hover:bg-zinc-800/20">
                         <td className="px-3 py-2 font-mono text-xs font-semibold text-zinc-200">{t.ticker} {t.contracts}×</td>
-                        <td className="px-3 py-2 font-mono text-xs text-zinc-400">{t.type}</td>
+                        <td className="px-3 py-2 font-mono text-xs text-zinc-400"><TradeType type={t.type} /></td>
                         <td className="px-3 py-2 text-right font-mono num text-xs text-zinc-300">${t.strike}</td>
                         <td className="px-3 py-2 font-mono text-xs">
                           <span className={t.status === 'ASSIGNED' ? 'text-amber-400' : 'text-zinc-400'}>{t.status}</span>
@@ -2251,7 +2252,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                               <td className="px-3 py-2 font-mono font-semibold whitespace-nowrap">
                                 {t.ticker} <span className="text-zinc-500 font-normal">{t.contracts}×</span>
                               </td>
-                              <td className="px-3 py-2 font-mono text-xs text-zinc-400">{t.type}</td>
+                              <td className="px-3 py-2 font-mono text-xs text-zinc-400"><TradeType type={t.type} /></td>
                               <td className="px-3 py-2 font-mono text-xs text-zinc-400">{t.expires}</td>
                               <td className="px-3 py-2 text-right font-mono num">${t.strike}</td>
                               <td className="px-3 py-2 text-right font-mono num text-xs text-zinc-300">${t.price?.toFixed(2)}</td>
@@ -2415,7 +2416,7 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                               <td className="px-3 py-2 font-mono font-semibold whitespace-nowrap">
                                 {t.ticker} <span className="text-zinc-500 font-normal">{t.contracts}×</span>
                               </td>
-                              <td className="px-3 py-2 font-mono text-xs text-zinc-400">{t.type}</td>
+                              <td className="px-3 py-2 font-mono text-xs text-zinc-400"><TradeType type={t.type} /></td>
                               <td className="px-3 py-2 font-mono text-xs text-zinc-400">{t.expires}</td>
                               <td className="px-3 py-2 text-right font-mono num text-xs">
                                 <span className={dteColor(t.dte)}>{t.dte}d</span>
