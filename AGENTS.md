@@ -30,6 +30,7 @@ web/                Vite + React 19 + Tailwind v4 app
   src/dtePnL.js            realized P&L bucketed by DTE at open / at close
   src/DtePnLSection.jsx    P&L Analytics: By DTE at Open / Close bar charts (after By Ticker)
   src/TradeType.jsx        trade type label with the menu's Short Puts / Covered Calls icon
+  src/SortedTh.jsx         amber header + ↑/↓ for the column a fixed-order table is sorted by
   src/viewHash.js          useViewHash: active tab kept in the URL hash (survives reload + remount)
   src/*.test.*            vitest (loader unit test + jsdom render smoke test)
   trades-example.json      sample dataset for previewing without Google (see README)
@@ -93,8 +94,11 @@ Raw equivalents: `cd fetcher && uv run <ruff|mypy|pytest>`; `cd web && npm run <
   risk per bucket under the Buffer Levels (In Play) chart's x-axis labels, and premium in
   play on the Overview In Play chart (own axis) via the exported
   `buildInPlayOverTime`, and the Short Put / Covered Call icons (`TradeType`) in
-  the trade tables' Type cells, and the At Risk Positions table sorted by
-  expiry (earliest first, buffer as tiebreaker).
+  the trade tables' Type cells, and every table's sort column highlighted
+  (`SortedTh` for fixed-order tables; `SortableTh` / the yield table's header
+  show ↑/↓ on the active column). Date-ordered tables run earliest first
+  (Losing Trades, Assigned Short Puts with its Assigned column, Closed /
+  Called Away covered calls, At Risk by expiry, Per-Trade Yield on Closed).
 - It reads all trade data from `const TRADES = tradesData;` (first line of the
   component). `App.jsx` remounts it via `key={sig}` when data changes, so its
   many `useMemo(…, [])` hooks recompute — do not "fix" those empty deps.
@@ -187,7 +191,8 @@ wrong side of the strike, each lot used once.
   charts, so it verifies *mount*, not visual layout — a human should eyeball the
   live dashboard after major UI/recharts changes. `InPlayChart.test.jsx` mocks
   `ResponsiveContainer` to a fixed size so legends/ticks render when a test
-  needs them. `App.test.jsx` drives `App`
+  needs them. `TableSort.test.jsx` pins each table's row order and its
+  highlighted sort column (`aria-sort`). `App.test.jsx` drives `App`
   with a mocked `fetch` (trades + benchmarks loading); `web/vite.config.test.js`
   covers the dev-server middleware that serves `dist/trades.json` and
   `dist/benchmarks.json` / `dist/assignments.json` during `just dev` (every fetcher output file must be
