@@ -93,7 +93,8 @@ Raw equivalents: `cd fetcher && uv run <ruff|mypy|pytest>`; `cd web && npm run <
   risk per bucket under the Buffer Levels (In Play) chart's x-axis labels, and premium in
   play on the Overview In Play chart (own axis) via the exported
   `buildInPlayOverTime`, and the Short Put / Covered Call icons (`TradeType`) in
-  the trade tables' Type cells.
+  the trade tables' Type cells, and the At Risk Positions table sorted by
+  expiry (earliest first, buffer as tiebreaker).
 - It reads all trade data from `const TRADES = tradesData;` (first line of the
   component). `App.jsx` remounts it via `key={sig}` when data changes, so its
   many `useMemo(…, [])` hooks recompute — do not "fix" those empty deps.

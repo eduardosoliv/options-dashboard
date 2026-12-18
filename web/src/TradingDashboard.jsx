@@ -1,6 +1,6 @@
 // @ts-nocheck — vendored dashboard component; not type-annotated. Linted by
 // Biome for correctness; excluded from strict tsc type-checking.
-import { Activity, AlertTriangle, ArrowUpDown, DollarSign, Search, Target, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowUp, ArrowUpDown, DollarSign, Search, Target, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import AssignmentsSection from './AssignmentsSection.jsx';
 import RiskSplitSection from './RiskSplitSection.jsx';
@@ -2184,11 +2184,12 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
               <div className="p-4 sm:p-6 pb-3">
                 <div className="text-xs font-mono uppercase tracking-wider text-zinc-500 mb-1">At Risk Positions</div>
                 <div className="font-serif text-xl sm:text-2xl font-semibold">Alert · Danger · ITM · Deep ITM</div>
+                <div className="text-xs font-mono text-zinc-500 mt-1">Sorted by expiry, earliest first</div>
               </div>
               {(() => {
                 const atRisk = TRADES
                   .filter(t => t.status === 'IN PLAY' && ['Alert', 'Danger', 'ITM', 'Deep ITM'].includes(t.riskCategory))
-                  .sort((a, b) => (a.buffer || 0) - (b.buffer || 0));
+                  .sort((a, b) => (parseDate(a.expires) - parseDate(b.expires)) || ((a.buffer || 0) - (b.buffer || 0)));
                 // Paper loss = intrinsic cost if assigned at current price.
                 //   Short Put (ITM, price < strike):  (strike − price) × 100 × contracts  — cash owed above market
                 //   Covered Call (ITM, price > strike): (price − strike) × 100 × contracts  — forfeited upside
@@ -2217,7 +2218,9 @@ export default function TradingDashboard({ tradesData, updatedAt, benchmarks, as
                         <tr>
                           <th className="px-3 py-3 text-left">Ticker</th>
                           <th className="px-3 py-3 text-left">Type</th>
-                          <th className="px-3 py-3 text-left">Expires</th>
+                          <th className="px-3 py-3 text-left text-amber-400" aria-sort="ascending">
+                            <span className="inline-flex items-center gap-1">Expires <ArrowUp size={10} /></span>
+                          </th>
                           <th className="px-3 py-3 text-right">Strike</th>
                           <th className="px-3 py-3 text-right">Price</th>
                           <th className="px-3 py-3 text-right">Break-Even</th>
